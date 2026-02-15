@@ -23,6 +23,7 @@ type Row = {
   max_market_cap_wan: number | null;
   is_eligible: boolean | null;
   is_binance: boolean | null;
+  ai_narrative: string | null;
 };
 
 type Point = {
@@ -31,6 +32,7 @@ type Point = {
   address: string;
   shortName: string;
   isBinance: boolean;
+  aiNarrative: string | null;
 };
 
 function DotShape(props: any) {
@@ -99,7 +101,7 @@ export default function DailyMarketCapCeilingPage() {
         const cutoff = Date.now() - timeWindowHours * 60 * 60 * 1000;
         const { data, error } = await supabase
           .from("daily_market_cap_ceiling")
-          .select("address, short_name, create_date_ms, max_market_cap_wan, is_eligible, is_binance")
+          .select("address, short_name, create_date_ms, max_market_cap_wan, is_eligible, is_binance, ai_narrative")
           .gte("create_date_ms", cutoff)
           .eq("is_eligible", true)
           .order("create_date_ms", { ascending: true });
@@ -128,6 +130,7 @@ export default function DailyMarketCapCeilingPage() {
           address: r.address,
           shortName: r.short_name ?? r.address.slice(0, 8),
           isBinance: Boolean(r.is_binance),
+          aiNarrative: r.ai_narrative,
         };
       })
       .filter((p): p is Point => Boolean(p));
@@ -289,13 +292,18 @@ export default function DailyMarketCapCeilingPage() {
                       if (!active || !payload?.length) return null;
                       const p = payload[0].payload as Point;
                       return (
-                        <div className="rounded-lg bg-white border border-gray-200 shadow-lg p-3 text-xs space-y-1">
+                        <div className="rounded-lg bg-white border border-gray-200 shadow-lg p-3 text-xs space-y-1 max-w-[300px]">
                           <div className="font-semibold text-gray-900">
                             {p.shortName}{p.isBinance ? "（币安系）" : ""}
                           </div>
                           <div className="text-gray-600">最高市值：{formatWan(p.y)}</div>
                           <div className="text-gray-600">创建时间：{formatBeijing(p.x)}</div>
                           <div className="text-gray-400 font-mono break-all">{p.address}</div>
+                          {p.aiNarrative && (
+                            <div className="mt-2 pt-2 border-t border-gray-100 text-gray-500 italic whitespace-normal">
+                              {p.aiNarrative}
+                            </div>
+                          )}
                         </div>
                       );
                     }}
